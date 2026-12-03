@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poke, Plan, Paint</title>
+<meta name="description" content="Poke, Plan, Paint: poke-controlled image-to-video generation with ZipMo motion planning on Wan2.2. Final project of CSIC30191 Image and Video Generations, NYCU, Fall 2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="nav" aria-label="Sections">
+  <div class="scroll navrow">
+    <a class="brand" href="#top">Poke, Plan, Paint</a>
+    <a href="#method">Method</a><a href="#compare">Comparison</a><a href="#results">Results</a>
+    <a href="#control">Poke sets</a><a href="#numbers">Numbers</a><a href="#analysis">Analysis</a><a href="#cite">Citation</a>
+  </div>
+</nav>
+
+<header class="hero band" id="top">
+  <div class="wrap">
+    <a class="course" href="https://yulunalexliu.github.io/courses/image-video-generation/">
+      Final project · CSIC30191 Image and Video Generations (影像與視訊生成) · NYCU, Fall 2026
+    </a>
+    <h1>Poke, Plan, Paint</h1>
+    <p class="sub">Drag points on a photo, and the video moves each one exactly to where you dropped it.</p>
+    <p class="authors"><span>Author One</span><span>Author Two</span><span>Author Three</span><span>Author Four</span></p>
+    <p class="affil">National Yang Ming Chiao Tung University · Instructor: <a href="https://yulunalexliu.github.io/">Prof. Yu-Lun (Alex) Liu</a></p>
+    <div class="links">
+      <a class="btn off" aria-disabled="true">Report (PDF)</a>
+      <a class="btn off" aria-disabled="true">Code</a>
+      <a class="btn off" aria-disabled="true">Slides</a>
+      <a class="btn off" aria-disabled="true">Video</a>
+    </div>
+    <p class="note">Author names and links are placeholders.</p>
+    <div class="teaser" id="teaser"></div>
+    <div class="teasebar">
+      <span><i class="ring s"></i> start <i class="ring e"></i> end of each poke</span>
+      <label class="switch"><input type="checkbox" id="showPokes" checked> Show pokes on videos</label>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band" id="tldr">
+  <div class="wrap two">
+    <h2>A poke says where a point should go. We plan how everything else follows.</h2>
+    <div class="prose">
+      <p>A poke is a start point and an end point on the first frame: “this part should be over there in about four
+      seconds”. One to four pokes are far too sparse to drive a video model directly, and drawing them as straight
+      lines forces every other pixel to stand still.</p>
+      <p><b>Poke</b>: the user marks 1–4 pokes. <b>Plan</b>: the frozen ZipMo planner turns them into dense, plausible
+      tracks for the whole frame. <b>Paint</b>: Wan2.2-I2V-A14B, fine-tuned with LoRA and a motion adapter, renders the
+      video along those tracks, guided by a short action caption.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="method">
+  <div class="wrap">
+    <h2>Method</h2>
+    <div class="placeholder">Pipeline figure<small>placeholder: first frame + pokes → ZipMo planner → dense tracks → Wan2.2 with motion adapter → video</small></div>
+    <h3>One example through the three stages</h3>
+    <div class="ppp" id="ppp"></div>
+    <div class="ctrl" id="pppCtrl"></div>
+  </div>
+</section>
+
+<section class="band" id="compare">
+  <div class="wrap">
+    <h2>Comparison with baselines</h2>
+    <p class="lede">Same first frame and pokes for every method, played in sync. Baselines get a fixed prompt; MiniMax-H3
+    gets the poke drawing as an extra reference image.</p>
+    <div class="cmp" id="cmp"></div>
+    <div class="ctrl" id="cmpCtrl"></div>
+    <div class="thumbs scroll" id="cmpThumbs" role="tablist" aria-label="Comparison examples"></div>
+  </div>
+</section>
+
+<section class="band alt" id="results">
+  <div class="wrap">
+    <h2>More results</h2>
+    <p class="lede">Hover or tap a card to play, click to enlarge. Image credits are listed at the bottom of the page.</p>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="grid" id="gallery"></div>
+    <div class="pager" id="pager"></div>
+  </div>
+</section>
+
+<section class="band" id="control">
+  <div class="wrap">
+    <h2>Same photo, different pokes</h2>
+    <div class="chips" id="multiChips"></div>
+    <div class="pair" id="multi"></div>
+  </div>
+</section>
+
+<section class="band alt" id="numbers">
+  <div class="wrap">
+    <h2 id="epeTitle">Motion error</h2>
+    <p class="lede">End-point error (EPE, pixels, lower is better) between where each poked point should go and where
+    CoTracker finds it in the generated video, on 68 Pexels clips. Whiskers: 95% bootstrap CI.</p>
+    <div class="seg" role="group" aria-label="Number of pokes">
+      <button id="p1" aria-pressed="false">1 poke</button><button id="p4" aria-pressed="true">4 pokes</button>
+    </div>
+    <div class="bars" id="bars"></div>
+    <h3 id="mseTitle">Given the real motion, the video model reproduces it</h3>
+    <p class="lede">Here the motion code z is encoded from the test video itself (oracle) instead of planned from the
+    pokes. MSE compares all 40 ground-truth tracks over every frame (ZipMo's official metric, lower is better), so it
+    measures how closely the whole scene follows the real video, not just the poked points.</p>
+    <div class="bars" id="mse"></div>
+    <p class="note" id="mseNote"></p>
+    <h3>Fine-tuning keeps the video quality of Wan2.2</h3>
+    <p class="lede">VBench scores on the same 68 clips, 4 pokes, higher is better.</p>
+    <div class="scroll"><table class="vb" id="vbench"></table></div>
+    <p class="note">Against the original Wan2.2, Ours shows no significant change (paired bootstrap, 95% CI) in 5 of the 7 scores, including aesthetic and imaging quality. Only the two I2V scores, which measure similarity to the first frame, drop significantly, by under 1%, as expected when the pokes move things away from where they start. Consistency scores rise the less a video moves: B0 barely moves, so it scores highest. * = significant difference.</p>
+  </div>
+</section>
+
+<section class="band" id="analysis">
+  <div class="wrap">
+    <h2>Why not just show a reference model the pokes?</h2>
+    <div class="two">
+      <div class="prose">
+        <p>MiniMax-H3 accepts reference images, so we gave it the first frame plus a copy with the pokes drawn on it,
+        and a structured prompt explaining them. It follows the text, not the marks: in most scenes it copies the
+        drawn arrows or rings into the video, and the copied marks even ride along with the objects.</p>
+        <p>The leak depends on the scene, not on luck: on the cows it appeared with all four seeds we tried.</p>
+      </div>
+      <div class="leak" id="leak"></div>
+    </div>
+    <div class="placeholder short">Training and validation analysis<small>placeholder: validation loss with and without the motion condition</small></div>
+    <h3>Limitations</h3>
+    <div class="placeholder short">Failure cases<small>placeholder: examples where the plan or the rendering goes wrong</small></div>
+  </div>
+</section>
+
+<section class="band alt" id="cite">
+  <div class="wrap">
+    <h2>Citation</h2>
+    <div class="code"><button class="copy" id="copyBib">Copy</button><pre id="bib">@misc{pokeplanpaint2026,
+  title  = {Poke, Plan, Paint: Poke-Controlled Image-to-Video Generation with ZipMo Motion Planning},
+  author = {Author One and Author Two and Author Three and Author Four},
+  note   = {Final project, CSIC30191 Image and Video Generations, NYCU},
+  year   = {2026}
+}</pre></div>
+    <h3>Acknowledgements</h3>
+    <p class="prose">Built on <a href="https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B-Diffusers">Wan2.2-I2V-A14B</a>,
+    the <a href="https://huggingface.co/CompVis/ZipMo">ZipMo</a> motion planner and its Pexels benchmark,
+    <a href="https://github.com/facebookresearch/co-tracker">CoTracker</a> and
+    <a href="https://github.com/Vchitect/VBench">VBench</a>. Thanks to Prof. Yu-Lun Liu and the course TAs.</p>
+    <details class="credits"><summary>Image credits</summary><ul id="credits"></ul></details>
+  </div>
+</section>
+</main>
+
+<div class="lb" id="lb" hidden>
+  <div class="lbbox" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+    <button class="lbx" id="lbClose" aria-label="Close">×</button>
+    <h3 id="lbTitle"></h3>
+    <div class="pair" id="lbPair"></div>
+    <div class="ctrl" id="lbCtrl"></div>
+    <p class="cap" id="lbCap"></p>
+    <p class="note" id="lbCredit"></p>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
