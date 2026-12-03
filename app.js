@@ -102,7 +102,7 @@ $("#showPokes").onchange = ev => document.body.classList.toggle("nopokes", !ev.t
   const cols = [["Vanilla Wan2.2", "vanilla"], ["B1: straight-line poke", "b1"], ["MiniMax-H3 (ring guide)", "h3"], ["Ours", "ours"]];
   const show = i => {
     cur = i; const e = byId[ids[i]];
-    $("#cmp").innerHTML = `<div class="inp">${media(e.img, e)}<div class="prose"><p class="lab">Input: ${esc(e.title)}, ${e.n} poke${e.n > 1 ? "s" : ""} · ${e.src === "pexels" ? "Pexels" : "photo"}</p><p>Caption given to Ours: “${esc(e.caption)}”</p></div></div>` +
+    $("#cmp").innerHTML = `<div class="inp">${media(e.img, e)}<div class="prose"><p class="lab">Input: ${esc(e.title)}, ${e.n} poke${e.n > 1 ? "s" : ""} · ${e.src === "pexels" ? "Pexels" : "photo"}</p><p>Prompt: “${esc(e.caption)}”</p></div></div>` +
       cols.map(([l, k]) => cell(l, e.v[k], e, {ours: k === "ours"})).join("");
     document.querySelectorAll(".thumb").forEach((t, j) => t.setAttribute("aria-selected", j === i));
     if (sync) sync.stop();
