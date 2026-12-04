@@ -61,7 +61,39 @@
 <section class="band alt" id="method">
   <div class="wrap">
     <h2>Method</h2>
-    <div class="placeholder">Pipeline figure<small>placeholder: first frame + pokes → ZipMo planner → dense tracks → Wan2.2 with motion adapter → video</small></div>
+    <figure class="fig">
+      <a href="assets/fig/pipeline.svg" target="_blank" rel="noopener"><img src="assets/fig/pipeline.svg" width="928" height="447"
+        alt="Inference pipeline: the first frame and pokes go into the frozen ZipMo planner, which samples a motion code z; the ZipMo decoder turns z into dense tracks, which drive Wan2.2-I2V-A14B with LoRA and hybrid motion injection to produce the video."></a>
+      <figcaption><b>Inference.</b> (a) The frozen ZipMo planner samples a motion code <i>z</i> from the first frame and
+      the pokes, and its decoder turns <i>z</i> into dense tracks, one for every cell of the video model's latent grid.
+      (b) Wan2.2-I2V-A14B, with LoRA and our hybrid motion injection, renders the video along those tracks, guided by a
+      short action caption.</figcaption>
+    </figure>
+    <h3>Training the video model</h3>
+    <figure class="fig">
+      <a href="assets/fig/training.svg" target="_blank" rel="noopener"><img src="assets/fig/training.svg" width="928" height="447" loading="lazy"
+        alt="Training pipeline: CoTracker3 tracks of a training clip are encoded by ZipMo into z_gt and decoded into dense tracks. The first-frame latent is splatted along them; path 1 blends the features into the condition latent y, path 2 adds displacement and occupancy through a zero-initialized Conv3d after the patch embedding. The high- and low-noise experts of Wan2.2 are trained separately with LoRA and a flow-matching loss."></a>
+      <figcaption><b>Training.</b> (a) The motion comes from the training clip itself: its CoTracker3 tracks are encoded
+      by ZipMo into <i>z</i><sub>gt</sub> and decoded into dense tracks (pre-computed). (b) The first-frame latent
+      features are splatted along the tracks. Path 1 blends them into Wan's own image-condition latent <i>y</i>, with no
+      new parameters; path 2 adds displacement and occupancy through a zero-initialized Conv3d after the patch
+      embedding. The high- and low-noise experts each get their own LoRA and are trained separately. The motion
+      condition is dropped 10% of the time, which enables motion guidance at inference.</figcaption>
+    </figure>
+    <div class="two figrow">
+      <figure class="fig">
+        <a href="assets/fig/splat.svg" target="_blank" rel="noopener"><img src="assets/fig/splat.svg" width="550" height="312" loading="lazy"
+          alt="Splatting on the latent grid: each track carries its first-frame feature; at each latent frame it is bilinearly spread over the four nearest cells, features that land on the same cell are averaged, and cells no track reaches are holes."></a>
+      </figure>
+      <div class="prose">
+        <p><b>Splatting the first frame along the tracks.</b> Every track starts at one cell of the latent grid and
+        carries that cell's first-frame feature. At each latent frame, the track's position is spread bilinearly over
+        the four nearest cells. Where several tracks land on the same cell, their features are averaged; the summed
+        weights give the occupancy.</p>
+        <p>Cells that no track reaches are holes: they keep the original condition latent, and the video model fills
+        them in. Static regions simply splat back onto themselves.</p>
+      </div>
+    </div>
     <h3>One example through the three stages</h3>
     <div class="ppp" id="ppp"></div>
     <div class="ctrl" id="pppCtrl"></div>
