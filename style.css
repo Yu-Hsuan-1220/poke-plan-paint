@@ -171,3 +171,5 @@ table.vb{border-collapse:collapse;font-size:15px;min-width:640px;width:100%;max-
   .bar .val small{display:none}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.authors a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#6b737d}
+.authors a:hover{text-decoration-color:#fff}
